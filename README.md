@@ -4,6 +4,9 @@
 
 OmniChat is a multi-provider AI chat workspace. Add your own API keys, choose multiple models, send one prompt, and compare their answers side by side.
 
+> **Temporary live preview:** [scintillating-rabanadas-022aab.netlify.app](https://scintillating-rabanadas-022aab.netlify.app/)  
+> This is the temporary launch URL while a permanent branded domain is being arranged. The URL may change.
+
 ## Features
 - Multi-model responses in parallel
 - OpenAI, Anthropic, Google Gemini, Groq, OpenRouter, DeepSeek and Mistral
