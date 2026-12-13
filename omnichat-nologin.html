@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chorus – ask every AI at once</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--side:#f3f4f9;--panel:#fff;--soft:#eef0f7;--line:#dde1ee;--text:#161a2b;--mute:#6a7392;--accent:#3a45f0;--at:#fff;--err:#c8283c;color-scheme:light}
+.dark{--bg:#0f1222;--side:#0b0d1a;--panel:#171b30;--soft:#1f2442;--line:#2b3252;--text:#e9ecf8;--mute:#8e98ba;--accent:#8b95ff;--at:#0e1120;--err:#ff7487;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{font:15px/1.5 "Instrument Sans",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex}
+h2,.logo{font-family:"Bricolage Grotesque","Instrument Sans",sans-serif;letter-spacing:-.02em}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mute{color:var(--mute)}.pad{padding:8px 10px;font-size:13px}
+.btn{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:10px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--at);border-color:var(--accent)}
+.ic{border:0;background:transparent;padding:4px 8px;border-radius:8px;color:var(--mute)}
+.ic:hover{background:var(--soft);color:var(--text)}
+.side{width:280px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px;gap:8px}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
+.logo{font-size:23px;font-weight:700}
+#hide,#burger,.scrim{display:none}
+.wide{width:100%;text-align:left}
+.srch{width:100%;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;outline:none}
+.nav{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px}
+.nav:hover,.nav.on{background:var(--soft)}
+.hist{flex:1;overflow:auto;margin:0 -4px}
+.gh{color:var(--mute);font-size:12.5px;padding:10px 10px 4px}
+.it{display:flex;align-items:center;border-radius:8px}
+.it:hover,.it.on{background:var(--soft)}
+.op{flex:1;min-width:0;text-align:left;border:0;background:transparent;padding:7px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .mini{display:none;font-size:12px;padding:2px 6px}
+.it:hover .mini{display:block}
+.mainc{flex:1;display:flex;flex-direction:column;min-width:0;height:100dvh}
+.top{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+#title{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#thread,#libv{flex:1;overflow:auto;padding:18px 20px 28px}
+.empty{max-width:660px;margin:9vh auto 0}
+.empty h2{font-size:clamp(28px,5vw,42px);line-height:1.08;margin-bottom:10px}
+.empty p{color:var(--mute);margin-bottom:16px;max-width:54ch}
+.tries{display:flex;flex-direction:column;gap:8px;align-items:flex-start;margin-top:18px}
+.tries button{border:1px solid var(--line);background:transparent;padding:8px 14px;border-radius:12px;text-align:left}
+.tries button:hover{border-color:var(--accent);background:var(--soft)}
+.turn{max-width:1400px;margin:0 auto 28px}
+.q{background:var(--soft);padding:10px 16px;border-radius:16px 16px 4px 16px;width:fit-content;max-width:min(680px,100%);margin:0 0 14px auto;white-space:pre-wrap;word-break:break-word}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;overflow:hidden}
+.card.bad{border-left-color:var(--err)}
+.card:not(.bad) .rt{display:none}
+.ch{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 12px;border-bottom:1px solid var(--line)}
+.ch b{font-family:"Bricolage Grotesque",sans-serif;font-size:16px}
+.ch small{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.st{margin-left:auto;color:var(--mute);font-size:12.5px;white-space:nowrap}
+.ca{border:0;background:transparent;color:var(--mute);padding:3px 7px;border-radius:6px;font-size:13px}
+.ca:hover{color:var(--text);background:var(--soft)}
+.cb{padding:12px 14px;max-height:440px;overflow:auto;white-space:pre-wrap;word-break:break-word;line-height:1.6}
+.cb pre{background:var(--soft);padding:10px 12px;border-radius:8px;overflow-x:auto;margin:8px 0;font-size:13px}
+.cb code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:var(--soft);padding:1px 5px;border-radius:4px}
+.cb pre code{background:none;padding:0}
+.cb h4{font-family:"Bricolage Grotesque",sans-serif;font-size:16px;margin:8px 0 2px}
+.cb li{list-style:none;padding-left:16px;position:relative}
+.cb li::before{content:"–";position:absolute;left:2px;color:var(--mute)}
+.lq{font-size:13px;margin-bottom:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.err{color:var(--err);white-space:normal}
+.dots{display:flex;gap:5px;padding:6px 0}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:b 1s infinite ease-in-out}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots span{animation:none}}
+.libw{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.libw h2{font-size:28px}
+footer{padding:6px 20px 12px}
+.composer{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 16px;box-shadow:0 2px 12px rgba(20,25,60,.07)}
+.composer:focus-within{border-color:var(--accent)}
+textarea{flex:1;border:0;background:transparent;resize:none;max-height:180px;padding:8px 0;outline:none}
+.send{border:0;background:var(--accent);color:var(--at);border-radius:12px;padding:9px 18px;font-weight:600}
+.send:disabled{opacity:.5}
+.hint{text-align:center;color:var(--mute);font-size:12px;margin-top:6px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--panel);color:var(--text);padding:0;width:min(660px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(10,12,25,.55)}
+.dh{padding:18px 20px 6px}.dh h2{font-size:22px;margin-bottom:4px}.dh p{color:var(--mute);font-size:13.5px}
+#rows,.sb{padding:8px 20px;overflow:auto;max-height:54vh;display:block}
+.row{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rh{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.rh label{display:flex;align-items:center;gap:7px}
+.rh i{width:10px;height:10px;border-radius:50%}
+.rh span{color:var(--mute);font-size:13px}.rh a{margin-left:auto;color:var(--accent);font-size:13px}
+.row input[type=password],.row input:not([type]),.sb textarea,.sb select{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 10px;min-width:0;width:100%}
+.sb label{display:block;margin-bottom:14px;font-weight:500}.sb small{display:block;color:var(--mute);font-weight:400;margin-bottom:6px}
+.sb .btn{margin-right:8px}
+.df{display:flex;justify-content:space-between;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--line)}
+@media (max-width:800px){
+ .side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s}
+ .nv .side{transform:none}
+ .nv .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10}
+ #hide,#burger{display:block}
+ .it .mini{display:block}
+ .row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<aside class="side" id="side">
+  <div class="sh"><b class="logo">Chorus</b><button class="ic" id="hide" aria-label="Close menu">✕</button></div>
+  <button class="btn pri wide" id="new">+ New chat</button>
+  <input class="srch" id="srch" type="search" placeholder="Search chats" aria-label="Search chats">
+  <button class="nav" id="navLib">Library</button>
+  <div class="hist" id="hist"></div>
+  <button class="nav" id="navMod">Models and API keys</button>
+  <button class="nav" id="navSet">Settings</button>
+</aside>
+<div class="scrim" id="scrim"></div>
+<section class="mainc">
+  <header class="top">
+    <button class="ic" id="burger" aria-label="Open menu">☰</button>
+    <div id="title">New chat</div>
+    <button class="btn" id="modBtn"></button>
+    <button class="btn" id="exp">Export</button>
+  </header>
+  <main id="thread"></main>
+  <div id="libv" hidden></div>
+  <footer id="foot">
+    <div class="composer">
+      <textarea id="inp" rows="1" placeholder="Ask every connected AI…" aria-label="Message"></textarea>
+      <button class="send" id="go">Send</button>
+    </div>
+    <p class="hint">Answers can be wrong. Double-check anything important.</p>
+  </footer>
+</section>
+
+<dialog id="dm">
+  <div class="dh"><h2>Models and API keys</h2>
+  <p>AI companies don't offer "Sign in with ChatGPT" on other sites. Each one gives you an API key instead, and that key is your login. Keys stay in this browser and go straight to that company.</p></div>
+  <div id="rows"></div>
+  <div class="df"><button class="btn" id="clk">Remove all keys</button><button class="btn pri" id="mdone">Done</button></div>
+</dialog>
+<dialog id="ds">
+  <div class="dh"><h2>Settings</h2></div>
+  <div class="sb">
+    <label>Custom instructions<small>Sent to every model with each question.</small><textarea id="sys" rows="4" placeholder="Example: Keep answers short and explain like I'm new to this."></textarea></label>
+    <label>Theme<select id="thm"><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <button class="btn" id="clh">Delete all chats</button><button class="btn" id="cll">Empty library</button>
+  </div>
+  <div class="df"><span></span><button class="btn pri" id="sdone">Done</button></div>
+</dialog>
+
+<script>
+const P=[
+['openai','ChatGPT','OpenAI','gpt-4o-mini','#10a37f','https://platform.openai.com/api-keys','https://api.openai.com/v1/chat/completions'],
+['anthropic','Claude','Anthropic','claude-sonnet-5-5','#c8643c','https://console.anthropic.com/settings/keys','A'],
+['gemini','Gemini','Google','gemini-2.5-flash','#4285f4','https://aistudio.google.com/apikey','G'],
+['grok','Grok','xAI','grok-4','#7d879f','https://console.x.ai','https://api.x.ai/v1/chat/completions'],
+['deepseek','DeepSeek','DeepSeek','deepseek-chat','#4d6bfe','https://platform.deepseek.com/api_keys','https://api.deepseek.com/chat/completions'],
+['perplexity','Perplexity','Perplexity','sonar','#20a4b8','https://www.perplexity.ai/settings/api','https://api.perplexity.ai/chat/completions'],
+['mistral','Mistral','Mistral AI','mistral-small-latest','#f2a900','https://console.mistral.ai/api-keys','https://api.mistral.ai/v1/chat/completions'],
+['llama','Llama','Groq','llama-3.3-70b-versatile','#e0453a','https://console.groq.com/keys','https://api.groq.com/openai/v1/chat/completions'],
+['qwen','Qwen','Alibaba Cloud','qwen-plus','#6a4cf0','https://bailian.console.alibabacloud.com','https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions'],
+['kimi','Kimi','Moonshot AI','kimi-k2-0905-preview','#2b2f3a','https://platform.moonshot.ai/console/api-keys','https://api.moonshot.ai/v1/chat/completions'],
+['cohere','Command','Cohere','command-a-03-2025','#39594d','https://dashboard.cohere.com/api-keys','https://api.cohere.ai/compatibility/v1/chat/completions'],
+['together','Together AI','Together','Qwen/Qwen2.5-72B-Instruct-Turbo','#0f6fff','https://api.together.ai/settings/api-keys','https://api.together.xyz/v1/chat/completions'],
+['openrouter','OpenRouter','OpenRouter (one key, 300+ models)','meta-llama/llama-3.3-70b-instruct','#8a5cf6','https://openrouter.ai/keys','https://openrouter.ai/api/v1/chat/completions']
+].map(([id,name,co,model,color,url,base])=>({id,name,co,model,color,url,base}));
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+let cfg=load('chorus.cfg',{}),S=Object.assign({theme:'auto',sys:''},load('chorus.set',{})),chats=load('chorus.chats',[]),lib=load('chorus.lib',[]),cur=null,busy=false,view='chat';
+P.forEach(p=>cfg[p.id]=Object.assign({key:'',model:p.model,on:true},cfg[p.id]));
+const sv=()=>{try{localStorage.setItem('chorus.cfg',JSON.stringify(cfg));localStorage.setItem('chorus.set',JSON.stringify(S));localStorage.setItem('chorus.chats',JSON.stringify(chats));localStorage.setItem('chorus.lib',JSON.stringify(lib))}catch(e){}};
+const active=()=>P.filter(p=>cfg[p.id].on&&cfg[p.id].key);
+function theme(){document.documentElement.classList.toggle('dark',S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches))}
+function md(s){return esc(s).replace(/```\w*\n([\s\S]*?)```/g,(_,c)=>'<pre><code>'+c+'</code></pre>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,4} (.+)$/gm,'<h4>$1</h4>').replace(/^\s*[-*] (.+)$/gm,'<li>$1</li>').replace(/(<\/li>|<\/h4>|<\/pre>)\n/g,'$1')}
+const friendly=e=>e instanceof TypeError?'Could not reach this model. Check your internet and key. If it keeps failing, this company may block calls made straight from a browser, and a small backend proxy would fix that.':(e.message||'Something went wrong.');
+
+async function ask(p,msgs,sys){
+  const c=cfg[p.id],model=c.model||p.model,H={'Content-Type':'application/json'};let u,b;
+  if(p.base==='G'){u=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;H['x-goog-api-key']=c.key;b={contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))};if(sys)b.systemInstruction={parts:[{text:sys}]}}
+  else if(p.base==='A'){u='https://api.anthropic.com/v1/messages';Object.assign(H,{'x-api-key':c.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'});b={model,max_tokens:2048,messages:msgs};if(sys)b.system=sys}
+  else{u=p.base;H.Authorization='Bearer '+c.key;b={model,messages:sys?[{role:'system',content:sys},...msgs]:msgs}}
+  const r=await fetch(u,{method:'POST',headers:H,body:JSON.stringify(b)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error?.message||j.message||('Error '+r.status));
+  const out=p.base==='G'?(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join(''):p.base==='A'?(j.content||[]).filter(x=>x.type==='text').map(x=>x.text).join(''):j.choices?.[0]?.message?.content;
+  return out||'(empty reply)';
+}
+const msgs=(c,pid,i)=>{const m=[];c.turns.slice(0,i).forEach(t=>{const a=t.a[pid];if(a&&a.t)m.push({role:'user',content:t.q},{role:'assistant',content:a.t})});m.push({role:'user',content:c.turns[i].q});return m};
+
+function fill(el,c,i,p){
+  const a=c.turns[i].a[p.id]||{},b=el.querySelector('.cb'),s=el.querySelector('.st');
+  el.classList.toggle('bad',!!a.e);
+  if(a.t){b.innerHTML=md(a.t);s.textContent=(a.ms/1000).toFixed(1)+'s'}
+  else if(a.e){b.innerHTML='<div class="err">'+esc(a.e)+'</div>';s.textContent='failed'}
+  else{b.innerHTML='<div class="dots"><span></span><span></span><span></span></div>';s.textContent=''}
+  el.querySelector('.sv').textContent=lib.some(x=>x.id===c.id+':'+i+':'+p.id)?'Saved':'Save';
+}
+async function run(c,i,p,el){
+  const t=c.turns[i],t0=performance.now();delete t.a[p.id];fill(el,c,i,p);
+  try{t.a[p.id]={t:await ask(p,msgs(c,p.id,i),S.sys),ms:performance.now()-t0}}catch(e){t.a[p.id]={e:friendly(e)}}
+  fill(el,c,i,p);sv();
+}
+function addTurn(c,i,list){
+  const t=c.turns[i];list=list||P.filter(p=>t.a[p.id]);
+  const s=document.createElement('section');s.className='turn';
+  s.innerHTML=`<div class="q">${esc(t.q)}</div><div class="grid"></div>`;
+  const g=s.lastChild;
+  const els=list.map(p=>{const el=document.createElement('article');el.className='card';el.style.setProperty('--c',p.color);el.dataset.ti=i;el.dataset.pid=p.id;
+    el.innerHTML=`<div class="ch"><b>${p.name}</b><small>${esc(cfg[p.id].model)}</small><span class="st"></span><button class="ca rt">Retry</button><button class="ca sv">Save</button><button class="ca cp">Copy</button></div><div class="cb"></div>`;
+    g.appendChild(el);fill(el,c,i,p);return [p,el]});
+  $('#thread').appendChild(s);return els;
+}
+async function send(text){
+  text=text.trim();if(busy||!text)return;
+  const act=active();if(!act.length){openM();return}
+  if(view!=='chat')show('chat');
+  if(!cur){cur={id:Date.now().toString(36),title:text.slice(0,48),ts:Date.now(),turns:[]};chats.push(cur);$('#thread').innerHTML=''}
+  const c=cur;c.ts=Date.now();c.turns.push({q:text,a:{}});const i=c.turns.length-1;
+  busy=true;$('#go').disabled=true;head();hist();
+  const els=addTurn(c,i,act);$('#thread').scrollTo({top:1e9});
+  await Promise.all(els.map(([p,el])=>run(c,i,p,el)));
+  busy=false;$('#go').disabled=false;sv();hist();
+}
+
+function welcome(){return `<div class="empty"><h2>What do you want to ask everyone?</h2><p>Connect the AI models you use, then every question goes to all of them at once so you can compare answers side by side.</p>${active().length?'':'<button class="btn pri" onclick="openM()">Connect your first model</button>'}<div class="tries">${['Explain how index funds work in simple words','Write a Python function that checks for palindromes','Give me 3 weekend project ideas to learn web design'].map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}
+function renderChat(){const th=$('#thread');if(!cur){th.innerHTML=welcome();return}th.innerHTML='';cur.turns.forEach((t,i)=>addTurn(cur,i))}
+function renderLib(){
+  const f=($('#lsrch')?.value||'').toLowerCase();
+  $('#libv').innerHTML=`<div class="libw"><h2>Library</h2><p class="mute">Answers you saved from any model.</p><input class="srch" id="lsrch" type="search" placeholder="Search saved answers" value="${esc(f)}">`+
+  (lib.filter(x=>!f||(x.q+x.t).toLowerCase().includes(f)).map(x=>{const p=P.find(q=>q.id===x.pid)||{name:x.pid,color:'#888'};
+    return `<article class="card" style="--c:${p.color}" data-id="${esc(x.id)}"><div class="ch"><b>${p.name}</b><small>${esc(x.model)}</small><span class="st">${new Date(x.ts).toLocaleDateString()}</span><button class="ca lc">Copy</button><button class="ca lo">Open chat</button><button class="ca ld">Remove</button></div><div class="cb"><div class="mute lq">${esc(x.q)}</div>${md(x.t)}</div></article>`}).join('')||'<p class="mute">Nothing saved yet. Tap Save on any answer to keep it here.</p>')+'</div>';
+}
+function hist(){
+  const f=$('#srch').value.toLowerCase(),now=Date.now(),D=864e5;let last='';
+  $('#hist').innerHTML=chats.filter(c=>!f||(c.title+' '+c.turns.map(t=>t.q).join(' ')).toLowerCase().includes(f)).sort((a,b)=>b.ts-a.ts).map(c=>{
+    const g=now-c.ts<D?'Today':now-c.ts<2*D?'Yesterday':'Earlier',h=g!==last?`<div class="gh">${g}</div>`:'';last=g;
+    return h+`<div class="it${cur&&cur.id===c.id&&view==='chat'?' on':''}" data-id="${c.id}"><button class="op">${esc(c.title)}</button><button class="ic mini rn" title="Rename">✎</button><button class="ic mini dl" title="Delete">✕</button></div>`}).join('')||'<p class="mute pad">No chats yet.</p>';
+  $('#navLib').classList.toggle('on',view==='lib');
+}
+function head(){
+  $('#title').textContent=view==='lib'?'Library':cur?cur.title:'New chat';
+  $('#modBtn').textContent='Models · '+active().length;
+  $('#exp').hidden=!(cur&&view==='chat');
+}
+function show(v){view=v;document.body.classList.remove('nv');$('#thread').hidden=$('#foot').hidden=v!=='chat';$('#libv').hidden=v!=='lib';v==='lib'?renderLib():renderChat();head();hist()}
+
+function rows(){$('#rows').innerHTML=P.map(p=>`<div class="row"><div class="rh"><label><input type="checkbox" data-o="${p.id}"${cfg[p.id].on?' checked':''} aria-label="Use ${p.name}"><i style="background:${p.color}"></i><b>${p.name}</b></label><span>${esc(p.co)}</span><a href="${p.url}" target="_blank" rel="noopener">Get API key</a></div><input type="password" data-k="${p.id}" placeholder="API key" autocomplete="off" aria-label="${p.name} API key" value="${esc(cfg[p.id].key)}"><input data-m="${p.id}" placeholder="Model name" aria-label="${p.name} model" value="${esc(cfg[p.id].model)}"></div>`).join('')}
+function openM(){rows();$('#dm').showModal()}
+$('#rows').oninput=e=>{const t=e.target;
+  if(t.dataset.o)cfg[t.dataset.o].on=t.checked;
+  if(t.dataset.k)cfg[t.dataset.k].key=t.value.trim();
+  if(t.dataset.m)cfg[t.dataset.m].model=t.value.trim()||P.find(p=>p.id===t.dataset.m).model;
+  sv();head()};
+$('#clk').onclick=()=>{if(confirm('Remove every saved API key from this browser?')){P.forEach(p=>cfg[p.id].key='');sv();rows();head()}};
+$('#mdone').onclick=()=>{$('#dm').close();if(!cur&&view==='chat')renderChat()};
+$('#navMod').onclick=$('#modBtn').onclick=openM;
+$('#navSet').onclick=()=>{$('#sys').value=S.sys;$('#thm').value=S.theme;$('#ds').showModal()};
+$('#sys').oninput=e=>{S.sys=e.target.value;sv()};
+$('#thm').onchange=e=>{S.theme=e.target.value;sv();theme()};
+$('#clh').onclick=()=>{if(confirm('Delete all chats?')){chats=[];cur=null;sv();show('chat')}};
+$('#cll').onclick=()=>{if(confirm('Remove everything from the library?')){lib=[];sv();if(view==='lib')renderLib()}};
+$('#sdone').onclick=()=>$('#ds').close();
+
+$('#hist').onclick=e=>{const it=e.target.closest('.it');if(!it)return;const c=chats.find(x=>x.id===it.dataset.id);
+  if(e.target.closest('.dl')){if(confirm('Delete this chat?')){chats=chats.filter(x=>x!==c);if(cur===c)cur=null;sv();show('chat')}}
+  else if(e.target.closest('.rn')){const n=prompt('Rename chat',c.title);if(n&&n.trim()){c.title=n.trim();sv();hist();head()}}
+  else{cur=c;show('chat')}};
+$('#srch').oninput=hist;
+$('#new').onclick=()=>{if(busy)return;cur=null;show('chat');$('#inp').focus()};
+$('#navLib').onclick=()=>show('lib');
+$('#burger').onclick=()=>document.body.classList.add('nv');
+$('#hide').onclick=$('#scrim').onclick=()=>document.body.classList.remove('nv');
+const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
+$('#thread').onclick=e=>{
+  const tr=e.target.closest('[data-try]');if(tr){send(tr.dataset.try);return}
+  const el=e.target.closest('.card');if(!el||!cur)return;
+  const i=+el.dataset.ti,p=P.find(x=>x.id===el.dataset.pid),a=cur.turns[i].a[p.id]||{},key=cur.id+':'+i+':'+p.id;
+  if(e.target.closest('.cp')){navigator.clipboard?.writeText(a.t||'');flash(e.target.closest('.cp'),'Copied')}
+  else if(e.target.closest('.sv')&&a.t){const k=lib.findIndex(x=>x.id===key);if(k>=0)lib.splice(k,1);else lib.unshift({id:key,cid:cur.id,q:cur.turns[i].q,pid:p.id,model:cfg[p.id].model,t:a.t,ts:Date.now()});sv();fill(el,cur,i,p)}
+  else if(e.target.closest('.rt')&&!busy)run(cur,i,p,el);
+};
+$('#libv').oninput=e=>{if(e.target.id==='lsrch'){const n=e.target.value.length;renderLib();const s=$('#lsrch');s.focus();s.setSelectionRange(n,n)}};
+$('#libv').onclick=e=>{const el=e.target.closest('.card');if(!el)return;const k=lib.findIndex(x=>x.id===el.dataset.id),x=lib[k];if(!x)return;
+  if(e.target.closest('.lc'))navigator.clipboard?.writeText(x.t),flash(e.target.closest('.lc'),'Copied');
+  else if(e.target.closest('.ld')){lib.splice(k,1);sv();renderLib()}
+  else if(e.target.closest('.lo')){const c=chats.find(y=>y.id===x.cid);if(c){cur=c;show('chat')}else alert('That chat was deleted.')}};
+$('#exp').onclick=()=>{if(!cur)return;
+  const m='# '+cur.title+'\n\n'+cur.turns.map(t=>'## '+t.q+'\n\n'+P.filter(p=>t.a[p.id]?.t).map(p=>'### '+p.name+'\n\n'+t.a[p.id].t).join('\n\n')).join('\n\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download=(cur.title.replace(/\W+/g,'-')||'chat')+'.md';a.click()};
+
+const inp=$('#inp'),fit=()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,180)+'px'};
+function go(){const v=inp.value;if(!v.trim()||busy)return;inp.value='';fit();send(v)}
+inp.oninput=fit;inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};
+$('#go').onclick=go;
+theme();matchMedia('(prefers-color-scheme:dark)').onchange=theme;
+show('chat');
+</script>
+</body>
+</html>
