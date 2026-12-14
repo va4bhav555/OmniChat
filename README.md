@@ -21,23 +21,28 @@ OmniChat is built for people who want to compare AI responses, explore different
 - **Local-first API keys** — add your own provider keys; they are stored in your browser.
 - **Responsive interface** — use the workspace on desktop or mobile.
 
-## Supported providers
+## Supported models (13)
 
-The main OmniChat workspace currently supports:
+OmniChat supports the following AI models and providers:
 
-| Provider | Default model |
+| AI model / service | Provider |
 | --- | --- |
-| OpenAI | `gpt-4o-mini` |
-| Anthropic | `claude-3-5-haiku-latest` |
-| Google Gemini | `gemini-2.0-flash` |
-| Groq | `llama-3.3-70b-versatile` |
-| OpenRouter | `openai/gpt-4o-mini` |
-| DeepSeek | `deepseek-chat` |
-| Mistral | `mistral-small-latest` |
+| ChatGPT | OpenAI |
+| Claude | Anthropic |
+| Gemini | Google |
+| Grok | xAI |
+| DeepSeek | DeepSeek |
+| Perplexity | Perplexity |
+| Mistral | Mistral AI |
+| Llama | Groq |
+| Qwen | Alibaba Cloud |
+| Kimi | Moonshot AI |
+| Command | Cohere |
+| Together AI | Together AI |
+| OpenRouter | OpenRouter |
 
-Model availability and provider pricing are controlled by the respective services. You can edit model IDs in the connection settings.
+Model names are editable in the API keys form, so you can switch to newer models or other model variants supported by each provider. OpenRouter provides access to models from multiple providers through a single API key.
 
-The standalone no-login edition also includes integrations for services such as xAI, Perplexity, Together AI, Cohere, and others.
 
 ## Getting started
 
