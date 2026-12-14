@@ -1,52 +1,108 @@
 # OmniChat
 
-Ask once, get answers from every AI. OmniChat sends your question to all the models you connect and shows the answers side by side.
+**One prompt. Multiple AI models. Side-by-side answers.**
 
-**Live website:** [https://omnichatonline.netlify.app/](https://omnichatonline.netlify.app/)
+OmniChat is a multi-model AI workspace that lets you send a single prompt to several AI providers at once and compare their responses in one place. Bring your own API keys, choose the models you want to use, and see different perspectives without switching between tabs.
 
-## What it does
+**Live website:** [omnichatonline.netlify.app](https://omnichatonline.netlify.app/)
 
-- Sends one prompt to every connected model at once and shows each answer in its own card
-- Toggle chips above the message box choose which models answer
-- Chat history with search, rename, delete and Markdown export
-- Library for answers you save from any model
-- Custom instructions sent to every model, plus light and dark themes
-- Optional account login to sync chats and your library across devices
+## Overview
 
-## Supported models (13)
+OmniChat is built for people who want to compare AI responses, explore different approaches, and choose the answer that works best for them.
 
-ChatGPT (OpenAI), Claude (Anthropic), Gemini (Google), Grok (xAI), DeepSeek, Perplexity, Mistral, Llama (via Groq), Qwen (Alibaba Cloud), Kimi (Moonshot AI), Command (Cohere), Together AI, and OpenRouter (one key for hundreds of models).
+### Features
 
-Model names are editable in the keys form, so you can switch to newer ones.
+- **Parallel responses** — send one prompt to multiple connected models simultaneously.
+- **Side-by-side comparison** — view each model's response in its own panel.
+- **Flexible model selection** — choose which connected providers answer each prompt.
+- **Custom model IDs** — change the model identifier used for a provider.
+- **Custom instructions** — give models shared context or response preferences.
+- **Response utilities** — copy individual answers with one click.
+- **Local-first API keys** — add your own provider keys; they are stored in your browser.
+- **Responsive interface** — use the workspace on desktop or mobile.
 
-## Quick start
+## Supported providers
 
-1. Open `omnichat.html` in a normal browser tab.
-2. Click **Connect models** and paste an API key for any provider.
-3. Ask a question. Every connected model answers.
+The main OmniChat workspace currently supports:
 
-OmniChat is bring-your-own-key. Providers give you an API key instead of a "Sign in with ChatGPT" button. Keys are stored in your browser and sent only to the provider you chose.
+| Provider | Default model |
+| --- | --- |
+| OpenAI | `gpt-4o-mini` |
+| Anthropic | `claude-3-5-haiku-latest` |
+| Google Gemini | `gemini-2.0-flash` |
+| Groq | `llama-3.3-70b-versatile` |
+| OpenRouter | `openai/gpt-4o-mini` |
+| DeepSeek | `deepseek-chat` |
+| Mistral | `mistral-small-latest` |
 
-Free keys are available from Gemini (Google AI Studio), Groq, OpenRouter, Mistral and Cohere (trial key). Free limits change, so check each provider.
+Model availability and provider pricing are controlled by the respective services. You can edit model IDs in the connection settings.
 
-## Files
+The standalone no-login edition also includes integrations for services such as xAI, Perplexity, Together AI, Cohere, and others.
 
-- `omnichat.html`: the app, with optional login and sync
-- `omnichat-nologin.html`: the same app with no accounts at all
-- `chorus-setup.sql`: creates the Supabase table for accounts (the table is called `chorus_data` for historical reasons)
+## Getting started
 
-## Optional: accounts with Supabase
+1. Open the [live website](https://omnichatonline.netlify.app/).
+2. Open **Settings** and add an API key for at least one provider.
+3. Select the models you want to compare.
+4. Enter a prompt and select **Ask models**.
 
-1. Create a free project at supabase.com.
-2. Run `chorus-setup.sql` in the SQL Editor. Run it again after updates.
-3. Paste your Project URL and publishable key into `CLOUD` at the top of `omnichat.html`.
+OmniChat uses a **bring-your-own-key (BYOK)** model. You connect directly with the AI providers using your own API keys. API usage is billed by each provider according to your account and plan.
 
-Only chats, the library and custom instructions sync. API keys never leave the device. Never put a Supabase secret key in this file.
+### Run locally
 
-## Privacy
+You will need [Node.js](https://nodejs.org/) and npm.
 
-Everything is stored in your browser unless you log in. Your prompts go directly from your browser to the model providers you connected.
+```bash
+git clone https://github.com/va4bhav555/OmniChat.git
+cd OmniChat
+npm install
+npm run dev
+```
 
-## Known limits
+To create a production build:
 
-Some providers block calls made straight from a browser. If a card shows a network error, that provider needs a small backend proxy.
+```bash
+npm run build
+npm run preview
+```
+
+## Privacy and security
+
+- API keys are stored in your browser's local storage.
+- Prompts are sent directly from your browser to the provider endpoints you select.
+- OmniChat does not provide or bundle AI model access; you supply your own provider credentials.
+- Browser local storage is not encrypted. Avoid saving API keys on shared or untrusted devices.
+- Your use of each provider is subject to that provider's own terms, privacy policy, rate limits, and billing.
+
+**Never share your API keys or commit them to the repository.**
+
+## Repository structure
+
+```text
+OmniChat/
+├── index.html              # Main application entry
+├── src/
+│   ├── App.tsx             # Main workspace interface
+│   ├── main.tsx            # React entry point
+│   ├── providers.ts        # Provider integrations
+│   └── style.css           # Application styles
+├── public/
+│   └── favicon.svg
+├── omnichat-nologin.html   # Standalone no-login edition
+├── package.json
+└── vite.config.ts
+```
+
+## Known limitations
+
+- Provider API access may require a paid account or have usage limits.
+- Some providers may restrict direct browser requests or require additional configuration.
+- Responses can be inaccurate or incomplete. Verify important information independently.
+
+## Contributing
+
+Suggestions, bug reports, and improvements are welcome. Please open an issue before making major changes.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
