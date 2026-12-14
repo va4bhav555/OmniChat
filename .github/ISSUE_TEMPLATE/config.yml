@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Support the project
+    url: https://va4bhav555.github.io/vaibhav-support/
+    about: Learn how to support OmniChat's continued development.
+  - name: Open the web app
+    url: https://omnichatonline.netlify.app/
+    about: Launch OmniChat.
