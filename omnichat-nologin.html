@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chorus – ask every AI at once</title>
+<title>OmniChat – ask every AI at once</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--side:#f3f4f9;--panel:#fff;--soft:#eef0f7;--line:#dde1ee;--text:#161a2b;--mute:#6a7392;--accent:#3a45f0;--at:#fff;--err:#c8283c;color-scheme:light}
@@ -95,6 +95,14 @@ dialog::backdrop{background:rgba(10,12,25,.55)}
 .sb label{display:block;margin-bottom:14px;font-weight:500}.sb small{display:block;color:var(--mute);font-weight:400;margin-bottom:6px}
 .sb .btn{margin-right:8px}
 .df{display:flex;justify-content:space-between;gap:10px;padding:12px 20px 18px;border-top:1px solid var(--line)}
+.chips{max-width:820px;margin:0 auto 8px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);padding:4px 11px 4px 8px;border-radius:99px;font-size:13px}
+.chip i{width:8px;height:8px;border-radius:50%}
+.chip:hover{border-color:var(--accent)}
+.chip.off{opacity:.45;text-decoration:line-through}
+.chip.add{border-style:dashed;color:var(--mute)}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--soft);padding:10px 14px;border-radius:12px;margin-bottom:14px}
+.dh b{color:var(--text)}
 @media (max-width:800px){
  .side{position:fixed;inset:0 auto 0 0;z-index:20;transform:translateX(-100%);transition:transform .2s}
  .nv .side{transform:none}
@@ -107,7 +115,7 @@ dialog::backdrop{background:rgba(10,12,25,.55)}
 </head>
 <body>
 <aside class="side" id="side">
-  <div class="sh"><b class="logo">Chorus</b><button class="ic" id="hide" aria-label="Close menu">✕</button></div>
+  <div class="sh"><b class="logo">OmniChat</b><button class="ic" id="hide" aria-label="Close menu">✕</button></div>
   <button class="btn pri wide" id="new">+ New chat</button>
   <input class="srch" id="srch" type="search" placeholder="Search chats" aria-label="Search chats">
   <button class="nav" id="navLib">Library</button>
@@ -126,6 +134,7 @@ dialog::backdrop{background:rgba(10,12,25,.55)}
   <main id="thread"></main>
   <div id="libv" hidden></div>
   <footer id="foot">
+    <div class="chips" id="chips" aria-label="Models that will answer"></div>
     <div class="composer">
       <textarea id="inp" rows="1" placeholder="Ask every connected AI…" aria-label="Message"></textarea>
       <button class="send" id="go">Send</button>
@@ -136,7 +145,7 @@ dialog::backdrop{background:rgba(10,12,25,.55)}
 
 <dialog id="dm">
   <div class="dh"><h2>Models and API keys</h2>
-  <p>AI companies don't offer "Sign in with ChatGPT" on other sites. Each one gives you an API key instead, and that key is your login. Keys stay in this browser and go straight to that company.</p></div>
+  <p>OmniChat is bring-your-own-key: each AI company gives you an API key instead of a "Sign in with ChatGPT" button. Your keys stay in this browser and go only to the company you pick. Not ready to pay? These offer free keys (limits change): <b>Gemini</b>, <b>Groq</b>, <b>OpenRouter</b>, <b>Mistral</b> and <b>Cohere</b> (trial key).</p></div>
   <div id="rows"></div>
   <div class="df"><button class="btn" id="clk">Remove all keys</button><button class="btn pri" id="mdone">Done</button></div>
 </dialog>
@@ -166,11 +175,12 @@ const P=[
 ['together','Together AI','Together','Qwen/Qwen2.5-72B-Instruct-Turbo','#0f6fff','https://api.together.ai/settings/api-keys','https://api.together.xyz/v1/chat/completions'],
 ['openrouter','OpenRouter','OpenRouter (one key, 300+ models)','meta-llama/llama-3.3-70b-instruct','#8a5cf6','https://openrouter.ai/keys','https://openrouter.ai/api/v1/chat/completions']
 ].map(([id,name,co,model,color,url,base])=>({id,name,co,model,color,url,base}));
+const FREE=['gemini','llama','openrouter','mistral','cohere'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 let cfg=load('chorus.cfg',{}),S=Object.assign({theme:'auto',sys:''},load('chorus.set',{})),chats=load('chorus.chats',[]),lib=load('chorus.lib',[]),cur=null,busy=false,view='chat';
-P.forEach(p=>cfg[p.id]=Object.assign({key:'',model:p.model,on:true},cfg[p.id]));
+P.forEach(p=>{cfg[p.id]=Object.assign({key:'',model:p.model,on:false},cfg[p.id]);if(!cfg[p.id].key)cfg[p.id].on=false});
 const sv=()=>{try{localStorage.setItem('chorus.cfg',JSON.stringify(cfg));localStorage.setItem('chorus.set',JSON.stringify(S));localStorage.setItem('chorus.chats',JSON.stringify(chats));localStorage.setItem('chorus.lib',JSON.stringify(lib))}catch(e){}};
 const active=()=>P.filter(p=>cfg[p.id].on&&cfg[p.id].key);
 function theme(){document.documentElement.classList.toggle('dark',S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches))}
@@ -225,7 +235,7 @@ async function send(text){
   busy=false;$('#go').disabled=false;sv();hist();
 }
 
-function welcome(){return `<div class="empty"><h2>What do you want to ask everyone?</h2><p>Connect the AI models you use, then every question goes to all of them at once so you can compare answers side by side.</p>${active().length?'':'<button class="btn pri" onclick="openM()">Connect your first model</button>'}<div class="tries">${['Explain how index funds work in simple words','Write a Python function that checks for palindromes','Give me 3 weekend project ideas to learn web design'].map(t=>`<button data-try="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`}
+function welcome(){return `<div class="empty"><h2>What do you want to ask everyone?</h2><p>Connect the AI models you use, then every question goes to all of them at once so you can compare answers side by side.</p>${active().length?'':'<button class="btn pri" onclick="openM()">Connect your first model</button>'}<div class="tries">${['Explain how index funds work in simple words','Write a Python function that checks for palindromes','Give me 3 weekend project ideas to learn web design'].map((t,i)=>`<button data-try="${esc(t)}"${i?'':' data-demo="1"'}>${esc(t)}</button>`).join('')}</div></div>`}
 function renderChat(){const th=$('#thread');if(!cur){th.innerHTML=welcome();return}th.innerHTML='';cur.turns.forEach((t,i)=>addTurn(cur,i))}
 function renderLib(){
   const f=($('#lsrch')?.value||'').toLowerCase();
@@ -243,19 +253,20 @@ function hist(){
 function head(){
   $('#title').textContent=view==='lib'?'Library':cur?cur.title:'New chat';
   $('#modBtn').textContent='Models · '+active().length;
-  $('#exp').hidden=!(cur&&view==='chat');
+  $('#exp').hidden=!(cur&&view==='chat');chips();
 }
 function show(v){view=v;document.body.classList.remove('nv');$('#thread').hidden=$('#foot').hidden=v!=='chat';$('#libv').hidden=v!=='lib';v==='lib'?renderLib():renderChat();head();hist()}
 
-function rows(){$('#rows').innerHTML=P.map(p=>`<div class="row"><div class="rh"><label><input type="checkbox" data-o="${p.id}"${cfg[p.id].on?' checked':''} aria-label="Use ${p.name}"><i style="background:${p.color}"></i><b>${p.name}</b></label><span>${esc(p.co)}</span><a href="${p.url}" target="_blank" rel="noopener">Get API key</a></div><input type="password" data-k="${p.id}" placeholder="API key" autocomplete="off" aria-label="${p.name} API key" value="${esc(cfg[p.id].key)}"><input data-m="${p.id}" placeholder="Model name" aria-label="${p.name} model" value="${esc(cfg[p.id].model)}"></div>`).join('')}
+function rows(){$('#rows').innerHTML=P.map(p=>`<div class="row"><div class="rh"><label><input type="checkbox" data-o="${p.id}"${cfg[p.id].on?' checked':''}${cfg[p.id].key?'':' disabled'} aria-label="Use ${p.name}"><i style="background:${p.color}"></i><b>${p.name}</b></label><span>${esc(p.co)}${FREE.includes(p.id)?' · free key available':''}</span><a href="${p.url}" target="_blank" rel="noopener">Get API key</a></div><input type="password" data-k="${p.id}" placeholder="API key" autocomplete="off" aria-label="${p.name} API key" value="${esc(cfg[p.id].key)}"><input data-m="${p.id}" placeholder="Model name" aria-label="${p.name} model" value="${esc(cfg[p.id].model)}"></div>`).join('')}
 function openM(){rows();$('#dm').showModal()}
 $('#rows').oninput=e=>{const t=e.target;
   if(t.dataset.o)cfg[t.dataset.o].on=t.checked;
-  if(t.dataset.k)cfg[t.dataset.k].key=t.value.trim();
+  if(t.dataset.k){const c=cfg[t.dataset.k],had=!!c.key;c.key=t.value.trim();if(!c.key)c.on=false;else if(!had)c.on=true;const cb=$('#rows [data-o="'+t.dataset.k+'"]');cb.checked=c.on;cb.disabled=!c.key}
   if(t.dataset.m)cfg[t.dataset.m].model=t.value.trim()||P.find(p=>p.id===t.dataset.m).model;
   sv();head()};
 $('#clk').onclick=()=>{if(confirm('Remove every saved API key from this browser?')){P.forEach(p=>cfg[p.id].key='');sv();rows();head()}};
-$('#mdone').onclick=()=>{$('#dm').close();if(!cur&&view==='chat')renderChat()};
+$('#mdone').onclick=()=>$('#dm').close();
+$('#dm').addEventListener('close',()=>{const t=pending;pending='';head();if(t&&active().length){inp.value='';fit();send(t)}else if(!cur&&view==='chat'&&!busy&&active().length)renderChat()});
 $('#navMod').onclick=$('#modBtn').onclick=openM;
 $('#navSet').onclick=()=>{$('#sys').value=S.sys;$('#thm').value=S.theme;$('#ds').showModal()};
 $('#sys').oninput=e=>{S.sys=e.target.value;sv()};
@@ -275,7 +286,7 @@ $('#burger').onclick=()=>document.body.classList.add('nv');
 $('#hide').onclick=$('#scrim').onclick=()=>document.body.classList.remove('nv');
 const flash=(b,t)=>{const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)};
 $('#thread').onclick=e=>{
-  const tr=e.target.closest('[data-try]');if(tr){send(tr.dataset.try);return}
+  const tr=e.target.closest('[data-try]');if(tr){tryPrompt(tr.dataset.try,tr.dataset.demo);return}
   const el=e.target.closest('.card');if(!el||!cur)return;
   const i=+el.dataset.ti,p=P.find(x=>x.id===el.dataset.pid),a=cur.turns[i].a[p.id]||{},key=cur.id+':'+i+':'+p.id;
   if(e.target.closest('.cp')){navigator.clipboard?.writeText(a.t||'');flash(e.target.closest('.cp'),'Copied')}
@@ -291,8 +302,26 @@ $('#exp').onclick=()=>{if(!cur)return;
   const m='# '+cur.title+'\n\n'+cur.turns.map(t=>'## '+t.q+'\n\n'+P.filter(p=>t.a[p.id]?.t).map(p=>'### '+p.name+'\n\n'+t.a[p.id].t).join('\n\n')).join('\n\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([m],{type:'text/markdown'}));a.download=(cur.title.replace(/\W+/g,'-')||'chat')+'.md';a.click()};
 
+function chips(){
+  const k=P.filter(p=>cfg[p.id].key);
+  $('#chips').innerHTML=k.map(p=>`<button class="chip${cfg[p.id].on?'':' off'}" data-id="${p.id}" title="Tap to turn ${cfg[p.id].on?'off':'on'}"><i style="background:${p.color}"></i>${p.name}</button>`).join('')+`<button class="chip add" id="addm">${k.length?'+ Add model':'+ Connect a model'}</button>`;
+}
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.id==='addm'){openM();return}const c=cfg[b.dataset.id];c.on=!c.on;sv();head()};
 const inp=$('#inp'),fit=()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,180)+'px'};
-function go(){const v=inp.value;if(!v.trim()||busy)return;inp.value='';fit();send(v)}
+let pending='',nt=0;
+function note(t){const h=$('.hint');h.textContent=t;clearTimeout(nt);nt=setTimeout(()=>h.textContent='Answers can be wrong. Double-check anything important.',4000)}
+function go(){const v=inp.value;if(!v.trim()||busy)return;
+  if(!active().length){if(P.some(p=>cfg[p.id].key))note('Turn on at least one model above the message box.');else{pending=v;openM()}return}
+  inp.value='';fit();send(v)}
+const DEMO=[
+['ChatGPT','#10a37f',"An index fund is one investment that holds a little bit of many companies at once. Instead of trying to pick winners, it copies a market list such as the S&P 500 or the Nifty 50.\n\n**Why people like them**\n- Low fees, because nobody is hand-picking stocks\n- Instant diversification across many companies\n- Simple: buy, hold, and add money over time\n\nThe fund moves with the market, so returns are never guaranteed."],
+['Claude','#c8643c',"Picture a fruit market. Buying one stall's fruit is a bet on that stall. An index fund is like buying a small basket with a bit from every stall.\n\nWhen the market list changes, the fund adjusts on its own. You get the average result of the whole market, minus a small fee. It can still drop sharply in bad years, so it suits money you won't need soon."],
+['Gemini','#4285f4',"**How it works**\n1. Someone chooses an index, a list of companies like the Nifty 50.\n2. The fund buys all of them in the same proportions.\n3. When you invest, your money is spread across that whole list.\n\n**Good to know**\n- Check the expense ratio (the yearly fee); lower is better\n- It is meant for the long term\n- Compare funds before you invest"]
+];
+function showDemo(){
+  $('#thread').innerHTML=`<div class="turn"><div class="banner"><span>This is a sample comparison, written to show the layout. Add a free key to get real answers from your own models.</span><button class="btn pri" onclick="openM()">Connect a model</button></div><div class="q">Explain how index funds work in simple words</div><div class="grid">${DEMO.map(d=>`<article class="card" style="--c:${d[1]}"><div class="ch"><b>${d[0]}</b><small>sample answer</small></div><div class="cb">${md(d[2])}</div></article>`).join('')}</div></div>`;
+}
+function tryPrompt(t,demo){inp.value=t;fit();inp.focus();if(demo&&!P.some(p=>cfg[p.id].key)){showDemo();return}go()}
 inp.oninput=fit;inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go()}};
 $('#go').onclick=go;
 theme();matchMedia('(prefers-color-scheme:dark)').onchange=theme;
