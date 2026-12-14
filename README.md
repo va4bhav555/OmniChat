@@ -2,7 +2,7 @@
 
 Ask once, get answers from every AI. OmniChat sends your question to all the models you connect and shows the answers side by side.
 
-Live demo: add your link here
+**Live website:** [https://omnichatonline.netlify.app/](https://omnichatonline.netlify.app/)
 
 ## What it does
 
